@@ -1,0 +1,196 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+<title>🌊 4月学霸云端手帐 🌊</title>
+<style>
+  :root { --primary: #4facfe; --primary-light: #b3e5fc; --bg: #f0f8ff; --text: #333; --card-bg: #ffffff; }
+  body { font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif; background: var(--bg); margin: 0; padding: 0; color: var(--text); display: flex; justify-content: center; min-height: 100vh; }
+  
+  /* 响应式主容器 */
+  .app-container { width: 100%; max-width: 1000px; padding: 20px; display: flex; flex-direction: column; gap: 20px; box-sizing: border-box; }
+  .header { text-align: center; color: var(--primary); margin: 10px 0 20px 0; font-size: 1.8em; font-weight: 800; letter-spacing: 2px;}
+
+  /* 平板及桌面端布局：左右分屏 */
+  @media (min-width: 768px) {
+    .app-container { flex-direction: row; flex-wrap: wrap; align-items: flex-start; }
+    .header { width: 100%; margin-bottom: 10px; }
+    .calendar-section { flex: 1; min-width: 350px; position: sticky; top: 20px; }
+    .details-section { flex: 1.2; min-width: 400px; }
+  }
+
+  /* 模块通用样式 */
+  .card { background: var(--card-bg); border-radius: 20px; padding: 20px; box-shadow: 0 10px 30px rgba(79, 172, 254, 0.08); border: 1px solid rgba(79, 172, 254, 0.1); }
+
+  /* 日历网格 */
+  .calendar { display: grid; grid-template-columns: repeat(7, 1fr); gap: 8px; margin-top: 10px; }
+  .weekday { text-align: center; font-size: 0.9em; font-weight: bold; color: #0288d1; padding-bottom: 5px; }
+  .day { background: var(--bg); border-radius: 12px; padding: 12px 5px; min-height: 50px; text-align: center; cursor: pointer; transition: all 0.2s ease; display: flex; flex-direction: column; align-items: center; justify-content: center; -webkit-tap-highlight-color: transparent; }
+  .day:active, .day.active { background: var(--primary); transform: scale(0.95); }
+  .day:active .date-num, .day.active .date-num { color: white; }
+  .day.has-event { border: 2px solid var(--primary-light); background: white; }
+  .day.empty { background: transparent; cursor: default; }
+  .date-num { font-size: 1.1em; font-weight: 700; color: var(--primary); transition: color 0.2s; }
+  .event-dot { width: 6px; height: 6px; background: #00bcd4; border-radius: 50%; margin-top: 6px; }
+  .day.active .event-dot { background: white; }
+
+  /* 详情打卡面板 */
+  .panel-header { display: flex; justify-content: space-between; align-items: center; border-bottom: 2px dashed var(--primary-light); padding-bottom: 15px; margin-bottom: 15px; }
+  .panel-title { font-size: 1.3em; font-weight: bold; color: var(--primary); margin: 0; }
+  .empty-state { text-align: center; color: #a5b1c2; padding: 40px 0; font-size: 1.1em; }
+
+  /* 任务列表 */
+  .event-item { display: flex; align-items: center; margin-bottom: 12px; padding: 16px; background: #f4faff; border-radius: 16px; transition: background 0.2s; }
+  .event-item:active { background: var(--primary-light); }
+  .custom-checkbox { position: relative; width: 24px; height: 24px; margin-right: 15px; flex-shrink: 0; appearance: none; background: white; border: 2px solid var(--primary); border-radius: 8px; cursor: pointer; outline: none; transition: 0.2s; }
+  .custom-checkbox:checked { background: var(--primary); }
+  .custom-checkbox:checked::after { content: '✔'; position: absolute; color: white; font-size: 16px; font-weight: bold; top: 50%; left: 50%; transform: translate(-50%, -50%); }
+  .event-time { font-weight: 800; color: #0097e6; width: 105px; flex-shrink: 0; font-size: 1.05em; }
+  .event-name { font-size: 1.1em; flex-grow: 1; font-weight: 500; color: #2c3e50; }
+  .event-name.exam { color: #e84118; font-weight: 800; }
+
+  /* 备注区 */
+  .notes-section { margin-top: 20px; }
+  .notes-title { font-weight: 600; color: #7f8fa6; margin-bottom: 10px; display: block; font-size: 0.95em; }
+  textarea { width: 100%; box-sizing: border-box; padding: 15px; border-radius: 16px; border: 2px solid var(--primary-light); background: #f4faff; min-height: 150px; resize: none; font-family: inherit; font-size: 1.05em; transition: 0.3s; line-height: 1.5; }
+  textarea:focus { outline: none; border-color: var(--primary); background: white; box-shadow: 0 0 0 3px rgba(79, 172, 254, 0.1); }
+</style>
+</head>
+<body>
+
+<div class="app-container">
+  <h2 class="header">🧊 四月冲刺清凉手帐 🧊</h2>
+  
+  <div class="card calendar-section">
+    <div class="calendar" id="calendar-grid">
+      <div class="weekday">日</div><div class="weekday">一</div><div class="weekday">二</div>
+      <div class="weekday">三</div><div class="weekday">四</div><div class="weekday">五</div><div class="weekday">六</div>
+    </div>
+  </div>
+
+  <div class="card details-section">
+    <div class="panel-header">
+      <h3 class="panel-title" id="current-date-title">请选择日期 👇</h3>
+    </div>
+    <div id="event-list">
+      <div class="empty-state">点击左侧日历查看当天的课程与考试安排哦~</div>
+    </div>
+    <div class="notes-section" id="notes-container" style="display: none;">
+      <label class="notes-title">✏️ 今日随笔 / 错题备注：</label>
+      <textarea id="daily-notes" placeholder="记录一下今天的灵光一闪吧..."></textarea>
+    </div>
+  </div>
+</div>
+
+<script>
+  const schedule = {
+    4: [{ time: "09:30-10:50", name: "化学课" }, { time: "15:00-17:50", name: "数学课" }],
+    7: [
+      { time: "08:10-10:30", name: "语文 考试 📝", isExam: true }, 
+      { time: "10:50-11:50", name: "化学 考试 📝", isExam: true }, 
+      { time: "13:00-15:00", name: "数学 考试 📝", isExam: true }, 
+      { time: "15:30-16:30", name: "物理 考试 📝", isExam: true }
+    ],
+    8: [{ time: "14:05-15:05", name: "地理 考试 📝", isExam: true }, { time: "20:10-21:30", name: "物理课" }],
+    10: [{ time: "20:10-21:30", name: "物理课" }],
+    11: [{ time: "15:00-17:50", name: "数学课" }],
+    15: [{ time: "20:10-21:30", name: "物理课" }],
+    18: [{ time: "15:00-17:50", name: "数学课" }],
+    22: [{ time: "20:10-21:30", name: "物理课" }],
+    25: [{ time: "15:00-17:50", name: "数学课" }]
+  };
+
+  const grid = document.getElementById('calendar-grid');
+  const dateTitle = document.getElementById('current-date-title');
+  const eventList = document.getElementById('event-list');
+  const dailyNotes = document.getElementById('daily-notes');
+  const notesContainer = document.getElementById('notes-container');
+  let currentActiveDay = null;
+  let allDayElements = [];
+
+  function initCalendar() {
+    for (let i = 0; i < 3; i++) {
+      let emptyDiv = document.createElement('div');
+      emptyDiv.className = 'day empty';
+      grid.appendChild(emptyDiv);
+    }
+    
+    for (let day = 1; day <= 30; day++) {
+      let dayDiv = document.createElement('div');
+      dayDiv.className = 'day';
+      if (schedule[day]) dayDiv.classList.add('has-event');
+      
+      let numSpan = document.createElement('span');
+      numSpan.className = 'date-num';
+      numSpan.innerText = day;
+      dayDiv.appendChild(numSpan);
+      
+      if (schedule[day]) {
+        let dot = document.createElement('div');
+        dot.className = 'event-dot';
+        dayDiv.appendChild(dot);
+      }
+      
+      dayDiv.onclick = () => openDay(day, dayDiv);
+      allDayElements.push({day: day, el: dayDiv});
+      grid.appendChild(dayDiv);
+    }
+    
+    // 默认打开今天或最近有课的一天，这里默认打开4号
+    const defaultDay = allDayElements.find(d => d.day === 4);
+    if(defaultDay) openDay(4, defaultDay.el);
+  }
+
+  function openDay(day, dayEl) {
+    currentActiveDay = day;
+    allDayElements.forEach(item => item.el.classList.remove('active'));
+    dayEl.classList.add('active');
+    
+    dateTitle.innerText = `🌊 4月${day}日 安排`;
+    eventList.innerHTML = '';
+    notesContainer.style.display = 'block';
+    
+    const events = schedule[day] || [];
+    
+    if (events.length === 0) {
+      eventList.innerHTML = '<div class="empty-state">🎉 今天是自由时间，可以自由复习或者好好休息一下！</div>';
+    } else {
+      events.forEach((ev, index) => {
+        const itemDiv = document.createElement('div');
+        itemDiv.className = 'event-item';
+        
+        const checkbox = document.createElement('input');
+        checkbox.type = 'checkbox';
+        checkbox.className = 'custom-checkbox';
+        const storageKey = `web_checkin_apr_${day}_${index}`;
+        checkbox.checked = localStorage.getItem(storageKey) === 'true';
+        checkbox.onchange = (e) => localStorage.setItem(storageKey, e.target.checked);
+        
+        const timeSpan = document.createElement('span');
+        timeSpan.className = 'event-time';
+        timeSpan.innerText = ev.time;
+        
+        const nameSpan = document.createElement('span');
+        nameSpan.className = 'event-name' + (ev.isExam ? ' exam' : '');
+        nameSpan.innerText = ev.name;
+        
+        itemDiv.appendChild(checkbox);
+        itemDiv.appendChild(timeSpan);
+        itemDiv.appendChild(nameSpan);
+        eventList.appendChild(itemDiv);
+      });
+    }
+    dailyNotes.value = localStorage.getItem(`web_notes_apr_${day}`) || '';
+  }
+
+  dailyNotes.addEventListener('input', (e) => {
+    if (currentActiveDay) {
+      localStorage.setItem(`web_notes_apr_${currentActiveDay}`, e.target.value);
+    }
+  });
+
+  initCalendar();
+</script>
+</body>
+</html>
